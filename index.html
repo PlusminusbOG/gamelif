@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Путь воина — Демо прототипа v5</title>
+  <!--
+    PROTOTYPE v5 (ПК утверждён + мобильная PWA-версия 390px для тикета 09).
+    Утверждённая база ПК: «Путь воина», 7 контекстных артов, читаемые блоки и поля (B),
+    кольцо 10 кандзи (C) без красных символов у ранга, спокойные кнопки, центр-окна, переход туманом.
+    Мобильный фокус (390px): нижняя панель «4 + Меню», мини-плеер секундомера, нижние шторки форм,
+    сравнение подачи артов на телефоне («Дышащий фон» vs «Витрина-шапка»).
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700&family=Yuji+Syuku&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-viewport="desktop" data-mob-art="banner">
+  <div id="viewportFrame" class="viewport-frame">
+    <div id="stageShell" class="stage-shell" data-motion="full">
+      <!-- Симулятор статус-бара телефона для 390px -->
+      <div class="mobile-status-bar" aria-hidden="true">
+        <span class="tnum">10:48</span>
+        <span>Путь воина · PWA</span>
+        <span class="tnum">100%</span>
+      </div>
+
+      <!-- Полоска потери сети -->
+      <div id="offlineBanner" class="offline-banner" hidden>
+        <span class="offline-dot"></span>
+        <span>Нет сети — активный секундомер защищён, остальные правки откроются при подключении</span>
+      </div>
+
+      <!-- Полноэкранная чёткая тушевая сцена (7 уникальных артов) -->
+      <div id="sceneBackdrop" class="scene-backdrop" aria-hidden="true"></div>
+      <div id="mistVeil" class="mist-veil" aria-hidden="true"></div>
+
+      <!-- Кинетический Canvas (справа на ПК, мягкий край на телефоне) -->
+      <canvas id="kineticCanvas" class="kinetic-canvas" aria-hidden="true"></canvas>
+
+      <!-- Корневой слой приложения -->
+      <div id="appLayer" class="app-layer"></div>
+
+      <!-- Модальный слой (Центр на ПК, нижняя шторка на 390px) -->
+      <div id="modalHost" class="modal-host" aria-hidden="true"></div>
+
+      <!-- Выдвижная шторка «Меню / Ещё» на 390px -->
+      <div id="moreSheetHost" class="more-sheet-host" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- Тосты и полноэкранные ритуалы -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+  <div id="ceremonyOverlay" class="ceremony-overlay" role="dialog" aria-modal="true" aria-hidden="true"></div>
+  <input id="customArtInput" type="file" accept="image/png,image/jpeg,image/webp" style="display:none" />
+
+  <!-- Плавающая панель проверки мобильной версии 390px + переключения на ПК -->
+  <div class="proto-dock" role="region" aria-label="Панель проверки мобильной версии 390px">
+    <div id="protoTray" class="proto-tray is-hidden">
+      <div class="proto-row">
+        <div class="proto-group">
+          <span class="proto-group-label">Состояния</span>
+          <button class="proto-chip" data-mode-set="normal">Рабочий</button>
+          <button class="proto-chip" data-mode-set="onboarding">Первый вход</button>
+          <button class="proto-chip" data-mode-set="empty">Пустой экран</button>
+          <button class="proto-chip" data-mode-set="auth">Вход / Ключ</button>
+          <button class="proto-chip" data-mode-set="uikit">UI-кит</button>
+          <button class="proto-chip" data-toggle-offline>Офлайн</button>
+        </div>
+        <div class="proto-group">
+          <span class="proto-group-label">Шторки и формы</span>
+          <button class="proto-chip" data-open-modal="manual">Вручную</button>
+          <button class="proto-chip" data-open-modal="craft">+ Ремесло</button>
+          <button class="proto-chip" data-open-modal="duel">+ Поединок</button>
+          <button class="proto-chip" data-open-modal="mission">+ Миссия</button>
+          <button class="proto-chip" data-open-modal="note">+ Заметка</button>
+          <button class="proto-chip" data-open-modal="reward">+ Награда</button>
+          <button class="proto-chip proto-chip-red" data-open-modal="danger">Удаление</button>
+        </div>
+      </div>
+
+      <div class="proto-row">
+        <div class="proto-group">
+          <span class="proto-group-label">Ритуалы</span>
+          <button class="proto-chip proto-chip-red" data-trigger="hanko">Ханко 完</button>
+          <button class="proto-chip proto-chip-red" data-trigger="katana">Росчерк катаны</button>
+          <button class="proto-chip proto-chip-red" data-trigger="enso">Кольца ранга</button>
+          <button class="proto-chip" data-trigger="combo">Комбо</button>
+        </div>
+        <div class="proto-group">
+          <span class="proto-group-label">Комфорт</span>
+          <button class="proto-chip" data-motion-set="full">Полные</button>
+          <button class="proto-chip" data-motion-set="calm">Спокойные</button>
+          <button class="proto-chip" data-motion-set="off">Выкл</button>
+        </div>
+        <div class="proto-group">
+          <span class="proto-group-label">Графика</span>
+          <button class="proto-chip" data-ink-mode="scenes">Сцены</button>
+          <button class="proto-chip" data-ink-mode="pure">Чистая тушь</button>
+          <button class="proto-chip" data-fx-toggle>Ленты и листья</button>
+          <button class="proto-chip" id="uploadArtBtn">+ Свой арт</button>
+        </div>
+        <div class="proto-group">
+          <span class="proto-group-label">Таймер</span>
+          <button class="proto-chip" data-sw-jump="0">0:00 (Скрыть мини-плеер)</button>
+          <button class="proto-chip" data-sw-jump="42">0:42 (&lt;1м)</button>
+          <button class="proto-chip" data-sw-jump="1642">27:22 (Мини-плеер)</button>
+          <button class="proto-chip" data-sw-jump="7455">2:04</button>
+          <button class="proto-chip" data-sw-jump="14402">4:00</button>
+          <button class="proto-chip" data-sw-jump="18000">5:00</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="proto-bar">
+      <div class="proto-pill" title="Переключение между телефоном 390px и утверждённым ПК">
+        <button class="proto-pill-btn" data-view-set="mobile">Телефон 390px</button>
+        <button class="proto-pill-btn" data-view-set="desktop">ПК (утверждён)</button>
+      </div>
+
+      <div class="proto-inline-group" id="mobArtControls">
+        <span class="proto-mini-lbl">Арт на телефоне:</span>
+        <div class="proto-pill">
+          <button class="proto-pill-btn" data-mob-art-set="backdrop">Дышащий фон</button>
+          <button class="proto-pill-btn" data-mob-art-set="banner">Витрина-шапка</button>
+        </div>
+      </div>
+
+      <div class="proto-inline-group" id="mobSwControls">
+        <span class="proto-mini-lbl">Мини-плеер:</span>
+        <div class="proto-pill">
+          <button class="proto-pill-btn" data-sw-quick="active">27:22</button>
+          <button class="proto-pill-btn" data-sw-quick="idle">Покой</button>
+        </div>
+      </div>
+
+      <button class="proto-toggle-tray" id="toggleTrayBtn">Стенд ▴</button>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
